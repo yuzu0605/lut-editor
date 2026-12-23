@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LUT Editor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 28 9v14l-12 7L4 23V9z' fill='%23222'/><path d='M16 2 28 9 16 16z' fill='%23d6d'/><path d='M28 9v14l-12-7z' fill='%2355e'/><path d='M28 23l-12 7V16z' fill='%234cc'/><path d='M16 30 4 23l12-7z' fill='%234b5'/><path d='M4 23V9l12 7z' fill='%23dd4'/><path d='M4 9l12-7v14z' fill='%23e44'/></svg>">
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="3D LUT">
+      <canvas id="cloud"></canvas>
+
+      <header class="bar top">
+        <div class="group">
+          <button id="open-lut">LUTを開く</button>
+          <button id="save-lut">書き出す</button>
+          <button id="open-image">画像を開く</button>
+        </div>
+        <div class="title"><strong id="lut-name"></strong><span id="lut-size"></span></div>
+        <div class="group">
+          <button id="undo" title="戻る（⌘Z）" aria-label="戻る"><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H8"/></svg></button>
+          <button id="redo" title="進む（⇧⌘Z）" aria-label="進む"><svg viewBox="0 0 20 20"><path d="M13 4l3.5 3.5L13 11m3-3.5H8.500a4.250 4.250 0 0 0 0 8.500H12"/></svg></button>
+          <button id="reset">リセット</button>
+        </div>
+      </header>
+
+      <div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-close" aria-label="閉じる">✕</button></div>
+
+      <div id="readout" hidden>
+        <span class="swatch" id="in-swatch"></span><output id="in-value"></output>
+        <span class="arrow">→</span>
+        <span class="swatch" id="out-swatch"></span><output id="out-value"></output>
+      </div>
+
+      <div id="hand-status" hidden>
+        <span class="lamp"></span><span id="hand-text"></span>
+        <button id="hand-recenter" title="C">手の位置を合わせる</button>
+      </div>
+
+      <footer class="bar bottom">
+        <div class="group">
+          <button data-tool="move" title="1">動かす</button>
+          <button data-tool="smooth" title="2（Shiftを押している間だけ使うこともできます）">均す</button>
+        </div>
+        <label class="influence">影響範囲
+          <input id="influence" type="range" min="0" max="100" step="1" value="50">
+          <output id="influence-value"></output>
+        </label>
+        <div class="group">
+          <button data-view="front" title="R">斜め</button>
+          <button data-view="top" title="T">真上</button>
+          <button data-view="side" title="G">真横</button>
+        </div>
+        <div class="group">
+          <button data-mode="mouse" title="M">マウス</button>
+          <button data-mode="hand" title="M">手</button>
+        </div>
+        <button id="help-open" title="H">操作方法</button>
+      </footer>
+    </section>
+
+    <aside>
+      <section class="tone"><h2>トーンカーブ</h2><canvas id="tone"></canvas></section>
+      <section class="warper"><h2>カラーワーパー</h2><canvas id="warper"></canvas></section>
+      <section class="image"><h2>元の画像</h2><div><canvas id="original"></canvas></div></section>
+      <section class="image"><h2>LUTをかけた画像</h2><div><canvas id="result"></canvas></div></section>
+    </aside>
+  </main>
+
+  <div id="help" hidden>
+    <div class="card">
+      <h1>操作方法</h1>
+      <div class="columns">
+        <dl>
+          <dt>点を動かす</dt><dd>点をドラッグ</dd>
+          <dt>明るさだけ動かす</dt><dd><kbd>Z</kbd> を押しながらドラッグ</dd>
+          <dt>色みだけ動かす</dt><dd><kbd>X</kbd> を押しながらドラッグ</dd>
+          <dt>選んだ点を少しずつ動かす</dt><dd>矢印キー（<kbd>Z</kbd> <kbd>X</kbd> も併用可）</dd>
+          <dt>凸凹を均す</dt><dd><kbd>Shift</kbd>＋ドラッグ、または <kbd>2</kbd></dd>
+          <dt>影響範囲を変える</dt><dd>ドラッグ中にホイール、または <kbd>[</kbd> <kbd>]</kbd></dd>
+          <dt>途中でやめる・選択を外す</dt><dd><kbd>Esc</kbd></dd>
+        </dl>
+        <dl>
+          <dt>視点を回す</dt><dd>何もない所か右ドラッグ、<kbd>Space</kbd>＋ドラッグ、<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+          <dt>近づく・離れる</dt><dd>ホイール、<kbd>E</kbd> <kbd>Q</kbd></dd>
+          <dt>視点をずらす</dt><dd><kbd>Shift</kbd>＋右ドラッグ、中ボタンドラッグ</dd>
+          <dt>選んだ点に寄る</dt><dd><kbd>F</kbd></dd>
+          <dt>斜め・真上・真横から見る</dt><dd><kbd>R</kbd> <kbd>T</kbd> <kbd>G</kbd></dd>
+          <dt>戻る・進む</dt><dd><kbd>⌘Z</kbd>・<kbd>⇧⌘Z</kbd></dd>
+          <dt>画像の色をLUTで探す</dt><dd>画像を指す。クリックで選択</dd>
+        </dl>
+      </div>
+      <h2>手で動かす（<kbd>M</kbd> で切り替え）</h2>
+      <p>iPhoneのHandTrackアプリを使います。MacのHandTrackアプリは終了しておいてください。マウスも同時に使えます。</p>
+      <div class="columns">
+        <dl>
+          <dt>点を動かす</dt><dd>点の近くで、親指と人差し指でつまむ</dd>
+          <dt>2点を同時に動かす</dt><dd>両手で別々の点をつまむ</dd>
+          <dt>凸凹を均す</dt><dd>「均す」を選んでから、つまんでなでる</dd>
+        </dl>
+        <dl>
+          <dt>視点を回す</dt><dd>LUTの外でつまんで動かす</dd>
+          <dt>近づく・離れる</dt><dd>LUTの外を両手でつまみ、広げる・縮める</dd>
+          <dt>手の位置を合わせる</dt><dd>手を楽な位置に構えて <kbd>C</kbd></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div id="gpu-message" role="alert" hidden>
+    <div class="card">
+      <h1 id="gpu-title"></h1>
+      <p id="gpu-body"></p>
+      <button id="gpu-reload">もう一度読み込む</button>
+      <button id="gpu-save" hidden>LUTを書き出す</button>
+    </div>
+  </div>
+
+  <div class="drop-hint">ここにドロップして開く（.cube・画像）</div>
+  <input id="lut-file" type="file" accept=".cube" hidden>
+  <input id="image-file" type="file" accept="image/*" hidden>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
